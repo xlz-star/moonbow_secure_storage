@@ -1,0 +1,13 @@
+{
+  "moonbow": ">=0.8.0 <0.9.0",
+  "android": {
+    "plugin": "dev.moonbow.securestorage.SecureStoragePlugin",
+    "sources": ["android"],
+    "proguard": ["proguard-rules.pro"]
+  },
+  "ios": { "frameworks": ["Security", "CoreFoundation"] },
+  "macos": { "frameworks": ["Security", "CoreFoundation"] },
+  "ohos": { "libs": ["asset_ndk.z"] },
+  "linux": { "libs": ["dl"] },
+  "windows": {}
+}

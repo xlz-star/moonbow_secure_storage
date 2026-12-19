@@ -1,0 +1,1 @@
+-keep class dev.moonbow.securestorage.SecureStoragePlugin { public static byte[] execute(int, byte[], byte[]); }

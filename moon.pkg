@@ -1,0 +1,18 @@
+import {
+  "moonbitlang/core/encoding/utf8",
+  "xlz-star/moonbow/background",
+  "xlz-star/moonbow/ui",
+}
+
+supported_targets = "native"
+
+options(
+  "native-stub": [
+    "native.c",
+    "apple.c",
+    "android.c",
+    "ohos.c",
+    "windows.c",
+    "linux.c",
+  ],
+)

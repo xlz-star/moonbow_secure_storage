@@ -1,0 +1,50 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "xlz-star/moonbow_secure_storage"
+
+import {
+  "moonbitlang/core/debug",
+  "xlz-star/moonbow/ui",
+}
+
+// Values
+pub fn memory() -> SecureStorage
+
+pub fn open(@ui.App, Options) -> SecureStorage
+
+// Errors
+
+// Types and methods
+#derive(Eq, @debug.Debug)
+pub(all) enum Accessibility {
+  AfterFirstUnlockThisDeviceOnly
+  WhenUnlockedThisDeviceOnly
+  AfterFirstUnlock
+  WhenUnlocked
+}
+
+pub(all) struct Options {
+  service : String
+  accessibility : Accessibility
+  access_group : String?
+}
+pub fn Options::new(String, accessibility? : Accessibility, access_group? : String) -> Self
+
+type SecureStorage
+pub fn SecureStorage::delete(Self, String, (Result[Unit, StorageError]) -> Unit) -> Unit
+pub fn SecureStorage::read(Self, String, (Result[String?, StorageError]) -> Unit) -> Unit
+pub fn SecureStorage::write(Self, String, String, (Result[Unit, StorageError]) -> Unit) -> Unit
+
+#derive(Eq, @debug.Debug)
+pub(all) enum StorageError {
+  InvalidKey
+  InvalidOptions
+  ValueTooLarge
+  Unavailable
+  AccessDenied
+  CorruptData
+  IoError
+}
+
+// Type aliases
+
+// Traits

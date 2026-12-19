@@ -1,0 +1,214 @@
+///|
+#derive(Eq, Debug)
+pub(all) enum StorageError {
+  InvalidKey
+  InvalidOptions
+  ValueTooLarge
+  Unavailable
+  AccessDenied
+  CorruptData
+  IoError
+}
+
+///|
+#derive(Eq, Debug)
+pub(all) enum Accessibility {
+  AfterFirstUnlockThisDeviceOnly
+  WhenUnlockedThisDeviceOnly
+  AfterFirstUnlock
+  WhenUnlocked
+}
+
+///|
+pub(all) struct Options {
+  service : String
+  accessibility : Accessibility
+  access_group : String?
+}
+
+///|
+pub fn Options::new(
+  service : String,
+  accessibility~ : Accessibility = AfterFirstUnlockThisDeviceOnly,
+  access_group? : String,
+) -> Options {
+  { service, accessibility, access_group, }
+}
+
+///|
+priv struct Request {
+  job : @background.Job
+  callback : (Result[String?, StorageError]) -> Unit
+}
+
+///|
+priv enum Backend {
+  Native(@ui.App, Options, Array[Request])
+  Memory(Map[String, String])
+}
+
+///|
+struct SecureStorage {
+  backend : Backend
+}
+
+///|
+/// 打开独立命名空间。同一实例的请求顺序执行，结果在主线程交付。
+/// service 应使用应用自己的唯一标识。access_group 和 accessibility 仅用于 Apple 平台。
+pub fn open(app : @ui.App, options : Options) -> SecureStorage {
+  { backend: Native(app, options, []), }
+}
+
+///|
+/// 隔离的测试存储。同步调用回调，不读写系统存储。
+pub fn memory() -> SecureStorage {
+  { backend: Memory(Map([])), }
+}
+
+///|
+#borrow(name, group, data)
+extern "C" fn new_job(
+  operation : Int32,
+  name : Bytes,
+  group : Bytes,
+  access : Int32,
+  data : Bytes,
+  status : Int32,
+) -> @background.Job = "moonbow_storage_new"
+
+///|
+#borrow(job)
+extern "C" fn take(job : @background.Job) -> Bytes = "moonbow_storage_take"
+
+///|
+fn decode(reply : Bytes) -> Result[String?, StorageError] {
+  match reply[0] {
+    0 => {
+      let value = @utf8.decode(reply[1:]) catch { _ => return Err(CorruptData) }
+      Ok(Some(value))
+    }
+    1 => Ok(None)
+    2 => Err(Unavailable)
+    3 => Err(AccessDenied)
+    4 => Err(CorruptData)
+    6 => Err(InvalidOptions)
+    7 => Err(InvalidKey)
+    8 => Err(ValueTooLarge)
+    _ => Err(IoError)
+  }
+}
+
+///|
+fn submit(app : @ui.App, queue : Array[Request]) -> Unit {
+  let request = queue[0]
+  app.spawn_background(request.job, (job, app) => {
+    (request.callback)(decode(take(job)))
+    queue.remove(0) |> ignore
+    if !queue.is_empty() {
+      submit(app, queue)
+    }
+  })
+  |> ignore
+}
+
+///|
+fn valid_name(text : String, limit : Int32) -> Bool {
+  !text.is_empty() &&
+  !text.contains_char('\u0000') &&
+  @utf8.encode(text).length() <= limit
+}
+
+///|
+fn SecureStorage::request(
+  self : SecureStorage,
+  op : Int32,
+  key : String,
+  value : String,
+  done : (Result[String?, StorageError]) -> Unit,
+) -> Unit {
+  let data = @utf8.encode(value)
+  let invalid = if !valid_name(key, 100) {
+    7
+  } else if data.length() > 1024 {
+    8
+  } else {
+    0
+  }
+  match self.backend {
+    Memory(values) => {
+      if invalid == 7 {
+        return done(Err(InvalidKey))
+      }
+      if invalid == 8 {
+        return done(Err(ValueTooLarge))
+      }
+      if op == 0 {
+        return done(Ok(values.get(key)))
+      }
+      if op == 1 {
+        values[key] = value
+      } else {
+        values.remove(key)
+      }
+      done(Ok(None))
+    }
+    Native(app, options, queue) => {
+      let group = options.access_group.unwrap_or("")
+      let service = options.service
+      let status = if !valid_name(service, 100) ||
+        (options.access_group is Some(_) && !valid_name(group, 255)) {
+        6
+      } else {
+        invalid
+      }
+      let access = match options.accessibility {
+        AfterFirstUnlockThisDeviceOnly => 0
+        WhenUnlockedThisDeviceOnly => 1
+        AfterFirstUnlock => 2
+        WhenUnlocked => 3
+      }
+      // 长度前缀避免命名空间和键里的分隔符产生歧义。版本不占用 1024 字节的值空间。
+      let name = if status == 0 {
+        @utf8.encode("moonbow:v1:\{service.length()}:\{service}\{key}")
+      } else {
+        b""
+      }
+      let job = new_job(op, name, @utf8.encode(group), access, data, status)
+      queue.push({ job, callback: done, })
+      if queue.length() == 1 {
+        submit(app, queue)
+      }
+    }
+  }
+}
+
+///|
+/// 缺失时返回 Ok(None)，空字符串返回 Ok(Some(""))。
+pub fn SecureStorage::read(
+  self : SecureStorage,
+  key : String,
+  done : (Result[String?, StorageError]) -> Unit,
+) -> Unit {
+  self.request(0, key, "", done)
+}
+
+///|
+/// 值按 UTF-8 计最多 1024 字节，超限不覆盖原值。
+pub fn SecureStorage::write(
+  self : SecureStorage,
+  key : String,
+  value : String,
+  done : (Result[Unit, StorageError]) -> Unit,
+) -> Unit {
+  self.request(1, key, value, result => done(result.map(_ => ())))
+}
+
+///|
+/// 删除不存在的键也成功。
+pub fn SecureStorage::delete(
+  self : SecureStorage,
+  key : String,
+  done : (Result[Unit, StorageError]) -> Unit,
+) -> Unit {
+  self.request(2, key, "", result => done(result.map(_ => ())))
+}
