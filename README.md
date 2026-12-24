@@ -1,6 +1,6 @@
 # Moonbow Secure Storage
 
-`xlz-star/moonbow_secure_storage` 用系统安全存储保存短字符串。0.2.x 需要 [Moonbow](https://github.com/xlz-star/moonbow) 0.10.x 和 CLI 0.11.0 以上，框架 0.8.x 请用 0.1.0。两个版本的接口和存储格式相同，升级后能读出原来的数据。在应用根目录运行 `moon add xlz-star/moonbow_secure_storage`，在使用该插件的 `moon.pkg` 导入 `"xlz-star/moonbow_secure_storage" @storage`。创建 `@ui.App` 后打开存储。
+`xlz-star/moonbow_secure_storage` 用系统安全存储保存短字符串。0.3.x 需要 [Moonbow](https://github.com/xlz-star/moonbow) 0.11.x 和 CLI 0.12.0 以上，框架 0.10.x 请用 0.2.x，0.8.x 请用 0.1.0。各版本的接口和存储格式相同，升级后能读出原来的数据。在应用根目录运行 `moon add xlz-star/moonbow_secure_storage`，在使用该插件的 `moon.pkg` 导入 `"xlz-star/moonbow_secure_storage" @storage`。创建 `@ui.App` 后打开存储。
 
 ```moonbit
 let store = @storage.open(app, @storage.Options::new("com.example.reader"))
