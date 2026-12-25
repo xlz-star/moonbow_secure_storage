@@ -1,5 +1,5 @@
 {
-  "moonbow": ">=0.12.0 <0.13.0",
+  "moonbow": ">=0.13.0 <0.14.0",
   "android": {
     "plugin": "dev.moonbow.securestorage.SecureStoragePlugin",
     "sources": ["android"],
