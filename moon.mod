@@ -1,6 +1,6 @@
 name = "xlz-star/moonbow_secure_storage"
 
-version = "0.3.0"
+version = "0.4.0"
 
 readme = "README.md"
 
@@ -13,5 +13,5 @@ description = "Platform secure storage for Moonbow applications."
 preferred_target = "native"
 
 import {
-  "xlz-star/moonbow@0.11.0",
+  "xlz-star/moonbow@0.12.0",
 }

@@ -2,8 +2,8 @@
   "version": 1,
   "plugins": {
     "xlz-star/moonbow_secure_storage": {
-      "module_version": "0.3.0",
-      "manifest": "sha256:1405e5a992a25413f39ce079ab0d3e46f79c740e562a3f136e69485df552d551",
+      "module_version": "0.4.0",
+      "manifest": "sha256:3ea0b49cbe9d5727c4845e5b38f4676debb81d1b3aa933d29a67ca69e7a60559",
       "sources": {
         "android": "sha256:567eee27a06ae25eb1f2c506ae494e8baf67f8c9e7086a29ca7cae860f6356fd"
       },
