@@ -26,8 +26,9 @@ pub(all) struct Options {
   service : String
   accessibility : Accessibility
   access_group : String?
+  persistent : Bool
 }
-pub fn Options::new(String, accessibility? : Accessibility, access_group? : String) -> Self
+pub fn Options::new(String, accessibility? : Accessibility, access_group? : String, persistent? : Bool) -> Self
 
 type SecureStorage
 pub fn SecureStorage::delete(Self, String, (Result[Unit, StorageError]) -> Unit) -> Unit

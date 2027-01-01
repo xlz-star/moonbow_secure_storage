@@ -8,6 +8,7 @@ enum { READ_VALUE, WRITE_VALUE, DELETE_VALUE };
 enum { OK, MISSING, UNAVAILABLE, DENIED, CORRUPT, IO_ERROR, INVALID_OPTIONS };
 typedef struct {
   int op, access, status, len;
+  int persistent;
   char name[256], group[256];
   uint8_t data[1024];
 } StorageJob;

@@ -20,19 +20,28 @@ pub(all) enum Accessibility {
 }
 
 ///|
+/// 存储选项。`service` 是独立命名空间，应使用应用自己的唯一标识。
+/// `persistent` 仅在 HarmonyOS 生效：为 `true` 时关键资产写入 Asset Store Kit 的
+/// 持久化存储，应用卸载后保留，恢复出厂设置或删除子用户时清除，不参与跨设备同步或克隆。
+/// 持久化按实例（`service`）生效，同一服务的所有键共享该属性；持久化数据请使用独立的
+/// `service`，避免把会话或凭据一并持久化。其他平台忽略该开关，不报错，也不影响既有行为；
+/// `memory()` 忽略该开关。
 pub(all) struct Options {
   service : String
   accessibility : Accessibility
   access_group : String?
+  persistent : Bool
 }
 
 ///|
+/// 创建存储选项。`persistent` 默认 `false`，仅 HarmonyOS 生效，语义见 `Options`。
 pub fn Options::new(
   service : String,
   accessibility~ : Accessibility = AfterFirstUnlockThisDeviceOnly,
   access_group? : String,
+  persistent~ : Bool = false,
 ) -> Options {
-  { service, accessibility, access_group, }
+  { service, accessibility, access_group, persistent, }
 }
 
 ///|
@@ -54,13 +63,14 @@ struct SecureStorage {
 
 ///|
 /// 打开独立命名空间。同一实例的请求顺序执行，结果在主线程交付。
-/// service 应使用应用自己的唯一标识。access_group 和 accessibility 仅用于 Apple 平台。
+/// service 应使用应用自己的唯一标识，持久化数据请使用独立的 service。
+/// access_group 和 accessibility 仅用于 Apple 平台；persistent 仅用于 HarmonyOS。
 pub fn open(app : @ui.App, options : Options) -> SecureStorage {
   { backend: Native(app, options, []), }
 }
 
 ///|
-/// 隔离的测试存储。同步调用回调，不读写系统存储。
+/// 隔离的测试存储。同步调用回调，不读写系统存储，忽略 persistent。
 pub fn memory() -> SecureStorage {
   { backend: Memory(Map([])), }
 }
@@ -74,6 +84,7 @@ extern "C" fn new_job(
   access : Int32,
   data : Bytes,
   status : Int32,
+  persistent : Int32,
 ) -> @background.Job = "moonbow_storage_new"
 
 ///|
@@ -167,13 +178,22 @@ fn SecureStorage::request(
         AfterFirstUnlock => 2
         WhenUnlocked => 3
       }
+      let persistent = if options.persistent { 1 } else { 0 }
       // 长度前缀避免命名空间和键里的分隔符产生歧义。版本不占用 1024 字节的值空间。
       let name = if status == 0 {
         @utf8.encode("moonbow:v1:\{service.length()}:\{service}\{key}")
       } else {
         b""
       }
-      let job = new_job(op, name, @utf8.encode(group), access, data, status)
+      let job = new_job(
+        op,
+        name,
+        @utf8.encode(group),
+        access,
+        data,
+        status,
+        persistent,
+      )
       queue.push({ job, callback: done, })
       if queue.length() == 1 {
         submit(app, queue)

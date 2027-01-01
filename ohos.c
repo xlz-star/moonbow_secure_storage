@@ -9,6 +9,7 @@ int moonbow_storage_perform(StorageJob *job) {
     { .tag = ASSET_TAG_RETURN_TYPE, .value.u32 = ASSET_RETURN_ALL },
     { .tag = ASSET_TAG_ACCESSIBILITY, .value.u32 = ASSET_ACCESSIBILITY_DEVICE_FIRST_UNLOCKED },
     { .tag = ASSET_TAG_CONFLICT_RESOLUTION, .value.u32 = ASSET_CONFLICT_OVERWRITE },
+    { .tag = ASSET_TAG_IS_PERSISTENT, .value.boolean = true },
   };
   int32_t status;
   if (job->op == READ_VALUE) {
@@ -34,7 +35,7 @@ int moonbow_storage_perform(StorageJob *job) {
     attrs[1].tag = ASSET_TAG_SECRET;
     attrs[1].value.blob.size = job->len ? job->len : 1;
     attrs[1].value.blob.data = job->data;
-    status = OH_Asset_Add(attrs, 4);
+    status = OH_Asset_Add(attrs, job->persistent ? 5 : 4);
   }
   switch (status) {
     case ASSET_SUCCESS: return OK;

@@ -15,13 +15,14 @@ static void destroy(void *ptr) {
 
 // Only the main thread reads or allocates MoonBit objects. Input sizes are checked in storage.mbt.
 MOONBIT_FFI_EXPORT void *moonbow_storage_new(int32_t op, moonbit_bytes_t name, moonbit_bytes_t group,
-    int32_t access, moonbit_bytes_t data, int32_t status) {
+    int32_t access, moonbit_bytes_t data, int32_t status, int32_t persistent) {
   StorageJob *job = calloc(1, sizeof(*job));
   if (!job) abort();
   job->status = status;
   if (!status) {
     job->op = op;
     job->access = access;
+    job->persistent = persistent;
     job->len = Moonbit_array_length(data);
     memcpy(job->name, name, Moonbit_array_length(name));
     memcpy(job->group, group, Moonbit_array_length(group));
