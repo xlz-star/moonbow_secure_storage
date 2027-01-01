@@ -1,6 +1,6 @@
 name = "xlz-star/moonbow_secure_storage"
 
-version = "0.7.0"
+version = "0.7.1"
 
 readme = "README.md"
 
