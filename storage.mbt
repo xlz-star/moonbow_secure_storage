@@ -21,11 +21,13 @@ pub(all) enum Accessibility {
 
 ///|
 /// 存储选项。`service` 是独立命名空间，应使用应用自己的唯一标识。
-/// `persistent` 仅在 HarmonyOS 生效：为 `true` 时关键资产写入 Asset Store Kit 的
-/// 持久化存储，应用卸载后保留，恢复出厂设置或删除子用户时清除，不参与跨设备同步或克隆。
-/// 持久化按实例（`service`）生效，同一服务的所有键共享该属性；持久化数据请使用独立的
-/// `service`，避免把会话或凭据一并持久化。其他平台忽略该开关，不报错，也不影响既有行为；
-/// `memory()` 忽略该开关。
+/// `persistent` 仅在 HarmonyOS 生效：每次写入按写入实例的 `persistent` 决定资产的
+/// 持久属性（`true` 时附带 `IS_PERSISTENT=true`，`false` 时不附带），覆盖写入会改写
+/// 既有资产的该属性；为 `true` 的资产应用卸载后保留，恢复出厂设置或删除子用户时清除，
+/// 不参与跨设备同步或克隆。
+/// 同一 `service` 的所有写入实例必须使用相同的 `persistent`，否则后写者会翻转既有键的
+/// 持久属性；持久化数据请使用独立的 `service`，避免把会话或凭据一并持久化。
+/// 其他平台忽略该开关，不报错，也不影响既有行为；`memory()` 忽略该开关。
 pub(all) struct Options {
   service : String
   accessibility : Accessibility
@@ -34,7 +36,8 @@ pub(all) struct Options {
 }
 
 ///|
-/// 创建存储选项。`persistent` 默认 `false`，仅 HarmonyOS 生效，语义见 `Options`。
+/// 创建存储选项。`persistent` 默认 `false`，仅 HarmonyOS 生效；每次写入按写入实例的取值
+/// 决定资产持久属性，同一 `service` 的写入实例须保持一致，语义见 `Options`。
 pub fn Options::new(
   service : String,
   accessibility~ : Accessibility = AfterFirstUnlockThisDeviceOnly,
@@ -63,7 +66,8 @@ struct SecureStorage {
 
 ///|
 /// 打开独立命名空间。同一实例的请求顺序执行，结果在主线程交付。
-/// service 应使用应用自己的唯一标识，持久化数据请使用独立的 service。
+/// service 应使用应用自己的唯一标识，持久化数据请使用独立的 service，同一 service 的
+/// 写入实例须使用相同的 persistent。
 /// access_group 和 accessibility 仅用于 Apple 平台；persistent 仅用于 HarmonyOS。
 pub fn open(app : @ui.App, options : Options) -> SecureStorage {
   { backend: Native(app, options, []), }

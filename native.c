@@ -18,16 +18,9 @@ MOONBIT_FFI_EXPORT void *moonbow_storage_new(int32_t op, moonbit_bytes_t name, m
     int32_t access, moonbit_bytes_t data, int32_t status, int32_t persistent) {
   StorageJob *job = calloc(1, sizeof(*job));
   if (!job) abort();
-  job->status = status;
-  if (!status) {
-    job->op = op;
-    job->access = access;
-    job->persistent = persistent;
-    job->len = Moonbit_array_length(data);
-    memcpy(job->name, name, Moonbit_array_length(name));
-    memcpy(job->group, group, Moonbit_array_length(group));
-    memcpy(job->data, data, job->len);
-  }
+  moonbow_storage_job_init(job, op, (const uint8_t *)name, Moonbit_array_length(name),
+      (const uint8_t *)group, Moonbit_array_length(group), access, (const uint8_t *)data,
+      Moonbit_array_length(data), status, persistent);
   return gpui_bg_job_new(run, destroy, job);
 }
 

@@ -1,20 +1,17 @@
 #include "storage.h"
 #if defined(__OHOS__)
-#include <asset/asset_api.h>
+#include "storage_attrs.h"
 
 int moonbow_storage_perform(StorageJob *job) {
   if (job->group[0] || job->access) return INVALID_OPTIONS;
-  Asset_Attr attrs[] = {
-    { .tag = ASSET_TAG_ALIAS, .value.blob = { (uint32_t)strlen(job->name), (uint8_t *)job->name } },
-    { .tag = ASSET_TAG_RETURN_TYPE, .value.u32 = ASSET_RETURN_ALL },
-    { .tag = ASSET_TAG_ACCESSIBILITY, .value.u32 = ASSET_ACCESSIBILITY_DEVICE_FIRST_UNLOCKED },
-    { .tag = ASSET_TAG_CONFLICT_RESOLUTION, .value.u32 = ASSET_CONFLICT_OVERWRITE },
-    { .tag = ASSET_TAG_IS_PERSISTENT, .value.boolean = true },
-  };
+  // Secret 必须有 1 到 1024 字节。0xff 不会出现在合法 UTF-8 中。
+  if (job->op == WRITE_VALUE && !job->len) job->data[0] = 0xff;
+  Asset_Attr attrs[MOONBOW_STORAGE_OHOS_ATTRS_MAX];
+  int count = moonbow_storage_ohos_attrs(job, attrs);
   int32_t status;
   if (job->op == READ_VALUE) {
     Asset_ResultSet set = {0};
-    status = OH_Asset_Query(attrs, 2, &set);
+    status = OH_Asset_Query(attrs, count, &set);
     if (status == ASSET_SUCCESS) {
       Asset_Attr *item = set.count == 1 ? OH_Asset_ParseAttr(&set.results[0], ASSET_TAG_SECRET) : NULL;
       int result = CORRUPT;
@@ -28,14 +25,9 @@ int moonbow_storage_perform(StorageJob *job) {
       return result;
     }
   } else if (job->op == DELETE_VALUE) {
-    status = OH_Asset_Remove(attrs, 1);
+    status = OH_Asset_Remove(attrs, count);
   } else {
-    // Secret 必须有 1 到 1024 字节。0xff 不会出现在合法 UTF-8 中。
-    if (!job->len) job->data[0] = 0xff;
-    attrs[1].tag = ASSET_TAG_SECRET;
-    attrs[1].value.blob.size = job->len ? job->len : 1;
-    attrs[1].value.blob.data = job->data;
-    status = OH_Asset_Add(attrs, job->persistent ? 5 : 4);
+    status = OH_Asset_Add(attrs, count);
   }
   switch (status) {
     case ASSET_SUCCESS: return OK;
